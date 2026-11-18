@@ -10,6 +10,7 @@ local defaults = {
     markdown = true,
     latex = true,
     docx = true,
+    ai_diff = true,
 }
 
 local state = nil
