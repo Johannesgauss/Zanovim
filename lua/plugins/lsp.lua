@@ -72,15 +72,29 @@ return {
         return orig_open_floating_preview(contents, syntax, opts)
       end
 
+      local function is_real_file_buf(bufnr)
+        if vim.bo[bufnr].buftype ~= "" then
+          return false
+        end
+        local fname = vim.api.nvim_buf_get_name(bufnr)
+        if fname == "" then
+          return false
+        end
+        if fname:match("^[%w+.-]+://") and not fname:match("^file://") then
+          return false
+        end
+        return true
+      end
+
       -- Keymaps & behavior on LspAttach
       vim.api.nvim_create_autocmd("LspAttach", {
         group = vim.api.nvim_create_augroup("UserLspConfig", {}),
         callback = function(ev)
           local bufnr = ev.buf
 
-          -- Enable inlay hints if supported by the client
+          -- Enable inlay hints if supported by the client (only on real file buffers)
           local client = vim.lsp.get_client_by_id(ev.data.client_id)
-          if client and client:supports_method("textDocument/inlayHint", { bufnr = bufnr }) then
+          if is_real_file_buf(bufnr) and client and client:supports_method("textDocument/inlayHint", { bufnr = bufnr }) then
             vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
           end
 
@@ -153,10 +167,33 @@ return {
         capabilities = capabilities,
       })
 
+      -- Ensure global clangd config enables Doxygen hover parsing (clangd has no LSP/CLI flag for this)
+      local function ensure_clangd_doxygen_config()
+        local base = vim.env.XDG_CONFIG_HOME or vim.fs.joinpath(vim.env.HOME or "~", ".config")
+        local config_path = vim.fs.joinpath(base, "clangd", "config.yaml")
+        local lines = vim.fn.filereadable(config_path) == 1 and vim.fn.readfile(config_path) or {}
+        for _, line in ipairs(lines) do
+          if line:match("^%s*CommentFormat%s*:") then
+            return
+          end
+        end
+        pcall(vim.fn.mkdir, vim.fs.dirname(config_path), "p")
+        local header = { "---", "Documentation:", "  CommentFormat: Doxygen" }
+        if #lines > 0 then
+          table.insert(header, "")
+        end
+        for _, line in ipairs(lines) do
+          table.insert(header, line)
+        end
+        pcall(vim.fn.writefile, header, config_path)
+      end
+      ensure_clangd_doxygen_config()
+
       -- Configure clangd (C/C++) with argument placeholders and project-root include resolution
       vim.lsp.config("clangd", {
         cmd = {
           "clangd",
+          "--log=error",
           "--background-index",
           "--clang-tidy",
           "--completion-style=detailed",
@@ -164,8 +201,8 @@ return {
           "--enable-config",
         },
         root_dir = function(bufnr, on_dir)
+          if not is_real_file_buf(bufnr) then return end
           local fname = vim.api.nvim_buf_get_name(bufnr)
-          if fname == "" then return end
 
           -- Find parent directory of any "src" folder in the file path
           local src_parent = nil
@@ -345,8 +382,8 @@ return {
       vim.lsp.config("rust_analyzer", {
         cmd = { "rust-analyzer" },
         root_dir = function(bufnr, on_dir)
+          if not is_real_file_buf(bufnr) then return end
           local fname = vim.api.nvim_buf_get_name(bufnr)
-          if fname == "" then return end
 
           -- 1. Check for Cargo.toml
           local cargo_crate_dir = vim.fs.root(fname, { "Cargo.toml" })
@@ -490,17 +527,16 @@ return {
       -- Enable servers
       vim.lsp.enable({ "clangd", "pyright", "ts_ls", "lua_ls", "rust_analyzer" })
 
-      -- Configure diagnostic icons/signs
-      local signs = { Error = "✘", Warn = "▲", Hint = "⚑", Info = "»" }
-      for type, icon in pairs(signs) do
-        local hl = "DiagnosticSign" .. type
-        vim.fn.sign_define(hl, { text = icon, texthl = hl, numhl = hl })
-      end
-
-      -- Configure diagnostic display behavior
+      -- Configure diagnostic display behavior (preserving pure-ASCII glyphs/borders in TTY mode)
+      local is_tty = vim.g.tty_mode == true
       vim.diagnostic.config({
         signs = {
-          text = {
+          text = is_tty and {
+            [vim.diagnostic.severity.ERROR] = "E",
+            [vim.diagnostic.severity.WARN] = "W",
+            [vim.diagnostic.severity.HINT] = "H",
+            [vim.diagnostic.severity.INFO] = "I",
+          } or {
             [vim.diagnostic.severity.ERROR] = "✘",
             [vim.diagnostic.severity.WARN] = "▲",
             [vim.diagnostic.severity.HINT] = "⚑",
@@ -508,80 +544,16 @@ return {
           },
         },
         virtual_text = {
-          prefix = "●",
+          prefix = is_tty and "*" or "●",
         },
         update_in_insert = false,
         underline = true,
         severity_sort = true,
         float = {
-          border = "rounded",
+          border = is_tty and { "+", "-", "+", "|", "+", "-", "+", "|" } or "rounded",
           source = "always",
         },
       })
     end
   },
-
-  -- Autocompletion engine and sources
-  {
-    "hrsh7th/nvim-cmp",
-    event = { "InsertEnter", "CmdlineEnter" },
-    dependencies = {
-      "hrsh7th/cmp-nvim-lsp",
-      "hrsh7th/cmp-buffer",
-      "hrsh7th/cmp-path",
-      "L3MON4D3/LuaSnip",
-      "saadparwaiz1/cmp_luasnip",
-    },
-    config = function()
-      local cmp = require("cmp")
-      local luasnip = require("luasnip")
-
-      local cmp_border = vim.g.tty_mode and { "+", "-", "+", "|", "+", "-", "+", "|" } or "rounded"
-      cmp.setup({
-        snippet = {
-          expand = function(args)
-            luasnip.lsp_expand(args.body)
-          end,
-        },
-        mapping = cmp.mapping.preset.insert({
-          ["<C-k>"] = cmp.mapping.select_prev_item(), -- previous suggestion
-          ["<C-j>"] = cmp.mapping.select_next_item(), -- next suggestion
-          ["<C-b>"] = cmp.mapping.scroll_docs(-4),
-          ["<C-f>"] = cmp.mapping.scroll_docs(4),
-          ["<C-Space>"] = cmp.mapping.complete(), -- show completion suggestions
-          ["<C-e>"] = cmp.mapping.abort(), -- close completion window
-          ["<CR>"] = cmp.mapping.confirm({ select = true }),
-          ["<Tab>"] = cmp.mapping(function(fallback)
-            if cmp.visible() then
-              cmp.select_next_item()
-            elseif luasnip.expand_or_jumpable() then
-              luasnip.expand_or_jump()
-            else
-              fallback()
-            end
-          end, { "i", "s" }),
-          ["<S-Tab>"] = cmp.mapping(function(fallback)
-            if cmp.visible() then
-              cmp.select_prev_item()
-            elseif luasnip.jumpable(-1) then
-              luasnip.jump(-1)
-            else
-              fallback()
-            end
-          end, { "i", "s" }),
-        }),
-        -- sources for autocompletion
-        sources = cmp.config.sources({
-          { name = "nvim_lsp" }, -- lsp
-          { name = "luasnip" }, -- snippets
-          { name = "buffer" }, -- text within current buffer
-          { name = "path" }, -- file system paths
-        }),
-        window = {
-          completion = cmp.config.window.bordered({ border = cmp_border }),
-          documentation = cmp.config.window.bordered({ border = cmp_border }),
-        },
-      })
-    end
-  }
 }

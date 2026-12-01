@@ -191,11 +191,6 @@ local function apply_diagnostics(tty)
         Info = "»",
     }
 
-    for type_name, icon in pairs(signs) do
-        local hl = "DiagnosticSign" .. type_name
-        pcall(vim.fn.sign_define, hl, { text = icon, texthl = hl, numhl = hl })
-    end
-
     pcall(vim.diagnostic.config, {
         virtual_text = { prefix = tty and "*" or "●" },
         signs = {
