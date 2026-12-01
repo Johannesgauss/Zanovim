@@ -46,12 +46,15 @@ nvim-installer --minimal       # Non-interactive: install essentials only
 ├── init.lua             # Entry point & lazy.nvim bootstrap
 ├── install.sh           # Universal cross-platform installer & updater (UNIX/Linux/macOS/Git Bash)
 ├── install.ps1          # Native Windows PowerShell installer & updater
+├── features.conf        # Linux-style optional feature flags (markdown, latex, docx, ai, ai_diff, discord)
+├── options.conf         # Linux-style editor options (indentation, search/undo, terminal, latency, LSP log level)
 ├── shortcuts.conf       # Linux-style central shortcuts config (key = action)
 ├── lua/
-│   ├── core/           # Core configuration (options & shortcuts parser)
-│   ├── plugins/        # Plugin specifications & configurations (LSP, treesitter, etc.)
-│   ├── ui/             # Custom UI elements (statusline)
-│   └── ai/             # AI assistant and completion integrations
+│   ├── core/           # Core configuration (options, features, shortcuts parser, Cowabuga, class inspector)
+│   ├── plugins/        # Core plugin specs (LSP, cmp, treesitter, telescope, tree, diffview, theme)
+│   ├── modules/        # Optional feature-gated modules (markdown, latex, docx, discord)
+│   ├── ui/             # Custom UI elements (statusline, vim_look/TTY, markdown reader)
+│   └── ai/             # AI assistant, diff attribution, and completion integrations
 └── .gitignore
 ```
 
