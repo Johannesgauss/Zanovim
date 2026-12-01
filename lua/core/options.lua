@@ -9,6 +9,7 @@ local current_path = vim.env.PATH or ""
 local standard_bin_paths = {
     home .. "/.local/bin",
     home .. "/.cargo/bin",
+    home .. "/.npm-global/bin",
     "/opt/homebrew/bin",
     "/usr/local/bin",
     "/opt/local/bin",
@@ -37,10 +38,11 @@ local function load_options_conf()
         term_auto_close = true,
         timeoutlen = 250,
         ttimeoutlen = 5,
-        updatetime = 150,
+        updatetime = 1000,
         synmaxcol = 300,
         redrawtime = 1500,
         lsp_log_level = "error",
+        mermaid_renderer = "ascii",
     }
 
     local conf_path = vim.fs.joinpath(vim.fn.stdpath("config"), "options.conf")
@@ -109,6 +111,11 @@ opt.ttimeoutlen = user_opts.ttimeoutlen
 opt.updatetime = user_opts.updatetime
 opt.synmaxcol = user_opts.synmaxcol
 opt.redrawtime = user_opts.redrawtime
+
+if user_opts.mermaid_renderer ~= "image" and user_opts.mermaid_renderer ~= "ascii" then
+    user_opts.mermaid_renderer = "ascii"
+end
+vim.g.mermaid_renderer = user_opts.mermaid_renderer
 
 -- Non-blocking asynchronous Wayland/X11 clipboard provider for unnamedplus:
 -- Eliminates the 22.7ms synchronous wl-copy freeze on every 'x', 'dd', 'dw', 'cw', and 'yy'!

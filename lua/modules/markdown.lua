@@ -94,6 +94,46 @@ M.plugins = {
             require("render-markdown").setup(opts)
         end,
     },
+    {
+        "3rd/image.nvim",
+        ft = { "markdown" },
+        cond = function()
+            return not vim.g.tty_mode and vim.g.mermaid_renderer == "image"
+        end,
+        opts = {
+            backend = "kitty",
+            processor = "magick_cli",
+            integrations = {
+                markdown = {
+                    enabled = true,
+                    clear_in_insert_mode = false,
+                    download_remote_images = true,
+                    only_render_image_at_cursor = false,
+                    filetypes = { "markdown" },
+                },
+            },
+            max_width_window_percentage = 80,
+            max_height_window_percentage = 80,
+            hijack_file_patterns = { "*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.avif" },
+        },
+    },
+    {
+        "3rd/diagram.nvim",
+        dependencies = { "3rd/image.nvim" },
+        ft = { "markdown" },
+        cond = function()
+            return not vim.g.tty_mode and vim.g.mermaid_renderer == "image"
+        end,
+        opts = {
+            renderer_options = {
+                mermaid = {
+                    background = "transparent",
+                    theme = "dark",
+                    scale = 3,
+                },
+            },
+        },
+    },
 }
 
 M.actions = {
@@ -112,6 +152,9 @@ M.actions = {
 
 function M.setup()
     require("ui.markdown_view")
+    if vim.g.mermaid_renderer ~= "image" then
+        require("ui.mermaid_ascii").setup()
+    end
     vim.api.nvim_create_user_command("ToggleMarkdownView", function()
         require("ui.markdown_view").toggle()
     end, { desc = "Toggle Markdown Reader Mode (Distraction-Free)" })
