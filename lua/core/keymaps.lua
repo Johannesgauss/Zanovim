@@ -54,6 +54,7 @@ end
 -- ============================================================================
 local function open_lazygit()
     vim.cmd("tabnew")
+    local lg_tab = vim.api.nvim_get_current_tabpage()
     vim.cmd("terminal lazygit")
     vim.opt_local.number = false
     vim.opt_local.relativenumber = false
@@ -61,7 +62,14 @@ local function open_lazygit()
     vim.api.nvim_create_autocmd("TermClose", {
         buffer = vim.api.nvim_get_current_buf(),
         once = true,
-        callback = function() vim.cmd("tabclose") end,
+        callback = function()
+            vim.schedule(function()
+                if vim.api.nvim_tabpage_is_valid(lg_tab) and #vim.api.nvim_list_tabpages() > 1 then
+                    local tabnr = vim.api.nvim_tabpage_get_number(lg_tab)
+                    pcall(vim.cmd, tabnr .. "tabclose")
+                end
+            end)
+        end,
     })
     vim.cmd("startinsert")
 end
@@ -81,8 +89,8 @@ local actions = {
     ["lsp:references"] = function() vim.lsp.buf.references() end,
     ["lsp:rename"] = function() vim.lsp.buf.rename() end,
     ["lsp:code_action"] = function() vim.lsp.buf.code_action() end,
-    ["lsp:diagnostic_prev"] = function() vim.diagnostic.goto_prev() end,
-    ["lsp:diagnostic_next"] = function() vim.diagnostic.goto_next() end,
+    ["lsp:diagnostic_prev"] = function() vim.diagnostic.jump({ count = -1 }) end,
+    ["lsp:diagnostic_next"] = function() vim.diagnostic.jump({ count = 1 }) end,
     ["lsp:diagnostic_loclist"] = function() vim.diagnostic.setloclist() end,
     ["lsp:document_symbol"] = function() vim.lsp.buf.document_symbol() end,
     ["lsp:class_inspector"] = function()
@@ -110,7 +118,10 @@ local actions = {
             if cword and cword ~= "" then
                 local ok = pcall(vim.cmd.help, cword)
                 if not ok then
-                    vim.cmd("normal! K")
+                    local ok_k = pcall(vim.cmd, "normal! K")
+                    if not ok_k then
+                        vim.notify("No documentation found for " .. cword, vim.log.levels.INFO)
+                    end
                 end
             end
             return
@@ -248,6 +259,14 @@ local actions = {
         local ok, agy = pcall(require, "ai.antigravity")
         if ok and agy.toggle_diffview then agy.toggle_diffview() end
     end,
+    ["ai:antigravity_artifact"] = function()
+        local ok, agy = pcall(require, "ai.antigravity")
+        if ok and agy.toggle_artifact then agy.toggle_artifact() end
+    end,
+    ["ai:antigravity_artifacts"] = function()
+        local ok, agy = pcall(require, "ai.antigravity")
+        if ok and agy.pick_artifact then agy.pick_artifact() end
+    end,
     ["ai:antigravity_resize_small"] = function()
         local ok, agy = pcall(require, "ai.antigravity")
         if ok and agy.resize then agy.resize(0.25) end
@@ -348,6 +367,14 @@ end, {
     end,
     desc = "Set or toggle unity build include file for clangd LSP (alias)",
 })
+
+vim.api.nvim_create_user_command("AgyArtifact", function()
+    require("ai.antigravity").toggle_artifact()
+end, { desc = "Toggle live Antigravity artifact split beside chat" })
+
+vim.api.nvim_create_user_command("AgyArtifacts", function()
+    require("ai.antigravity").pick_artifact()
+end, { desc = "Pick from recent Antigravity artifacts" })
 
 -- ============================================================================
 -- Linux-Style Configuration Loader (shortcuts.conf)
