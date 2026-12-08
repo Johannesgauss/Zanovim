@@ -12,6 +12,7 @@ local defaults = {
     docx = true,
     ai = true,
     ai_diff = true,
+    whip = true,
     discord = true,
 }
 
