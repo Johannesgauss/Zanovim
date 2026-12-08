@@ -117,62 +117,9 @@ if user_opts.mermaid_renderer ~= "image" and user_opts.mermaid_renderer ~= "asci
 end
 vim.g.mermaid_renderer = user_opts.mermaid_renderer
 
--- Non-blocking asynchronous Wayland/X11 clipboard provider for unnamedplus:
--- Eliminates the 22.7ms synchronous wl-copy freeze on every 'x', 'dd', 'dw', 'cw', and 'yy'!
-if not is_win and (vim.env.WAYLAND_DISPLAY or vim.env.DISPLAY) then
-    local has_wl = vim.env.WAYLAND_DISPLAY and vim.fn.executable("wl-copy") == 1 and vim.fn.executable("wl-paste") == 1
-    local has_xclip = not has_wl and vim.env.DISPLAY and vim.fn.executable("xclip") == 1
-    if has_wl or has_xclip then
-        local cache_lines = { [""] = {} }
-        local cache_type = { [""] = "v" }
-        local cache_text = nil
-
-        local function async_copy(lines, regtype)
-            cache_lines[""] = lines
-            cache_type[""] = regtype
-            local text = table.concat(lines, "\n")
-            if regtype == "V" or regtype == "\22" then
-                text = text .. "\n"
-            end
-            cache_text = text
-            local cmd = has_wl and { "wl-copy", "--" } or { "xclip", "-quiet", "-i", "-selection", "clipboard" }
-            pcall(vim.system, cmd, { stdin = text, detach = true })
-        end
-
-        local function sync_paste()
-            local cmd = has_wl and { "wl-paste", "--no-newline" } or { "xclip", "-o", "-selection", "clipboard" }
-            local ok, proc = pcall(vim.system, cmd, { text = true })
-            if ok and proc then
-                local res = proc:wait(300)
-                if res and res.code == 0 and res.stdout then
-                    local out = res.stdout:gsub("\r\n", "\n")
-                    if cache_text ~= nil and out == cache_text then
-                        return cache_lines[""] or {}, cache_type[""] or "v"
-                    end
-                    if out:sub(-1) == "\n" then
-                        return vim.split(out:sub(1, -2), "\n", { plain = true }), "V"
-                    end
-                    return vim.split(out, "\n", { plain = true }), "v"
-                end
-            end
-            return cache_lines[""] or {}, cache_type[""] or "v"
-        end
-
-        vim.g.clipboard = {
-            name = "AsyncSystemClipboard",
-            copy = {
-                ["+"] = async_copy,
-                ["*"] = async_copy,
-            },
-            paste = {
-                ["+"] = sync_paste,
-                ["*"] = sync_paste,
-            },
-            cache_enabled = 0,
-        }
-    end
-end
-
+-- Use Neovim's built-in clipboard provider (wl-copy/wl-paste on Wayland, xclip/xsel on X11).
+-- It already runs asynchronously via detached jobstart() (~0.5ms/yank), sets --type text/plain,
+-- flushes stdin reliably before exit, and avoids race conditions between consecutive yanks.
 opt.clipboard = "unnamedplus"
 
 if user_opts.term_auto_insert then
