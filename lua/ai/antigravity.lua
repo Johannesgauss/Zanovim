@@ -259,7 +259,7 @@ function M.toggle(cmd_args)
 end
 
 function M.toggle_auto()
-  M.toggle("--mode auto --dangerously-skip-permissions")
+  M.toggle("--dangerously-skip-permissions")
 end
 
 M.specs = {
