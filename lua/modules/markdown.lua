@@ -136,6 +136,106 @@ M.plugins = {
     },
 }
 
+local mermaid_renderer_opts = {
+    background = "transparent",
+    theme = "dark",
+    scale = 3,
+}
+
+local function open_diagram_at_cursor()
+    local ok_integ, md_integ = pcall(require, "diagram/integrations/markdown")
+    if not ok_integ then
+        vim.notify("diagram.nvim não está carregado (verifique mermaid_renderer = image)", vim.log.levels.WARN)
+        return
+    end
+
+    local bufnr = vim.api.nvim_get_current_buf()
+    local diagrams = md_integ.query_buffer_diagrams(bufnr)
+    if not diagrams or #diagrams == 0 then
+        vim.notify("Nenhum diagrama encontrado neste buffer.", vim.log.levels.INFO)
+        return
+    end
+
+    local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+    local row = vim.api.nvim_win_get_cursor(0)[1] - 1
+
+    local target = nil
+    for _, diagram in ipairs(diagrams) do
+        local start_row = diagram.range.start_row
+        local end_row = diagram.range.end_row
+        for i = start_row, 0, -1 do
+            if lines[i + 1] and lines[i + 1]:match("^%s*```") then
+                start_row = i
+                break
+            end
+        end
+        for i = end_row, #lines - 1 do
+            if lines[i + 1] and lines[i + 1]:match("^%s*```%s*$") then
+                end_row = i
+                break
+            end
+        end
+        if row >= start_row and row <= end_row + 2 then
+            target = diagram
+            break
+        end
+    end
+
+    if not target and #diagrams == 1 then
+        target = diagrams[1]
+    end
+
+    if not target then
+        vim.notify("Coloque o cursor em um bloco de diagrama (ex.: ```mermaid).", vim.log.levels.INFO)
+        return
+    end
+
+    local renderer = nil
+    for _, r in ipairs(md_integ.renderers) do
+        if r.id == target.renderer_id then
+            renderer = r
+            break
+        end
+    end
+    if not renderer then
+        vim.notify("Renderer não encontrado: " .. tostring(target.renderer_id), vim.log.levels.ERROR)
+        return
+    end
+
+    local opts = target.renderer_id == "mermaid" and mermaid_renderer_opts or {}
+    local result = renderer.render(target.source, opts)
+    if not result or not result.file_path then
+        vim.notify("Falha ao renderizar o diagrama.", vim.log.levels.ERROR)
+        return
+    end
+
+    local function open_file()
+        if vim.fn.filereadable(result.file_path) == 0 then
+            vim.notify("Imagem do diagrama não encontrada: " .. result.file_path, vim.log.levels.ERROR)
+            return
+        end
+        vim.ui.open(result.file_path)
+    end
+
+    if result.job_id then
+        vim.notify("Renderizando diagrama...", vim.log.levels.INFO)
+        local timer = (vim.uv or vim.loop).new_timer()
+        if not timer then return end
+        timer:start(0, 100, vim.schedule_wrap(function()
+            local status = vim.fn.jobwait({ result.job_id }, 0)
+            if status[1] ~= -1 then
+                if timer:is_active() then timer:stop() end
+                if not timer:is_closing() then
+                    timer:close()
+                    open_file()
+                end
+            end
+        end))
+    else
+        open_file()
+    end
+end
+
 M.actions = {
     ["markdown:toggle_view"] = function()
         require("ui.markdown_view").toggle()
@@ -148,6 +248,7 @@ M.actions = {
             pcall(vim.cmd, "RenderMarkdown toggle")
         end
     end,
+    ["markdown:open_diagram"] = open_diagram_at_cursor,
 }
 
 function M.setup()
