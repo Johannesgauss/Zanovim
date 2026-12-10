@@ -10,6 +10,7 @@ local M = {}
 
 local available_modules = {
     "markdown",
+    "markdown_webview",
     "latex",
     "docx",
     "discord",

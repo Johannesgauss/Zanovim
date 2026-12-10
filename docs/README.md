@@ -16,6 +16,14 @@ Welcome to the comprehensive documentation for this Neovim configuration. This d
 | [AI Integrations](file:///home/cloud/.config/nvim/docs/ai-integrations.md) | AI assistant panels and completions: Google Antigravity CLI, Claude Code, GitHub Copilot (with privacy guard), and Ollama/Minuet. |
 | [Keymaps Quick Reference](file:///home/cloud/.config/nvim/docs/keymaps-reference.md) | Complete reference cheat sheet of all keybindings organized by mode and functional category. |
 
+### Optional Features (`features.conf`)
+
+Each new `features.conf` feature has its own dedicated folder under `docs/features/<feature>/`:
+
+| Feature | Document | Description |
+| :--- | :--- | :--- |
+| `markdown_webview` | [docs/features/markdown_webview/README.md](features/markdown_webview/README.md) | 100% offline standalone GTK3/WebKit2 Markdown preview window with GFM, MathML, offline Mermaid, and live reload (`<leader>mw`). |
+
 ---
 
 ## Quick Start & Directory Tree

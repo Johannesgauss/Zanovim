@@ -381,6 +381,7 @@ end, { desc = "Pick from recent Antigravity artifacts" })
 -- ============================================================================
 local optional_prefixes = {
     markdown = true,
+    markdown_webview = true,
     latex = true,
     docx = true,
     ai = true,

@@ -8,6 +8,7 @@ local M = {}
 
 local defaults = {
     markdown = true,
+    markdown_webview = true,
     latex = true,
     docx = true,
     ai = true,

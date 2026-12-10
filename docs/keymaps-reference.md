@@ -140,6 +140,8 @@ This cheat sheet compiles all keybindings across the configuration, grouped by f
 | **Normal** | `<leader>mv` | Toggle distraction-free **Reader Mode** (`wrap`, `linebreak`, hidden numbers/signs, read-only safety, `[READ-MODE]` badge). |
 | **Normal** | `q` | Exit Reader Mode immediately and restore regular editing layout (active inside reader mode). |
 | **Normal** | `<leader>mr` | Toggle inline rich visual Markdown rendering (`render-markdown.nvim`). |
+| **Normal** | `<leader>mw` | Toggle 100% offline standalone GTK3/WebKit2 Markdown preview window (`markdown_webview`). |
+| **Normal** | `<leader>mk` | Open cached PNG Markdown preview directly in Kitty graphics protocol (`markdown_webview`). |
 | **Normal** | `<leader>lp` / `<leader>mp` | Preview 2D LaTeX formula under cursor in a floating popup window (`nabla.nvim`). |
 | **Normal** | `<leader>lv` | Toggle 2D LaTeX formulas rendered directly in buffer virtual lines (`nabla.nvim`). |
 | **Normal** | `\ll` (`<localleader>ll`) | Toggle continuous `latexmk` compilation and live preview in Zathura (`vimtex`). |
@@ -190,6 +192,8 @@ This cheat sheet compiles all keybindings across the configuration, grouped by f
 | Command | Description |
 | :--- | :--- |
 | `:ToggleMarkdownView` | Toggles distraction-free Reader Mode on the active Markdown buffer (`<leader>mv`). |
+| `:MarkdownWebview [file]` | Toggles the 100% offline GTK3/WebKit2 Markdown preview window (`<leader>mw`). |
+| `:MarkdownKitty [file]` | Opens the RAM-cached PNG Markdown preview in Kitty graphics protocol (`<leader>mk`). |
 | `:RenderMarkdown <cmd>` | Controls in-buffer Markdown visual rendering (`toggle`, `enable`, `disable`). |
 | `:NablaPopup` | Displays a 2D rendered LaTeX popup of the formula at the cursor (`<leader>lp`). |
 | `:NablaToggle` | Toggles 2D LaTeX formulas rendered in buffer virtual lines (`<leader>lv`). |
