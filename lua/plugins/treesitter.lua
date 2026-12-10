@@ -127,11 +127,15 @@ return {
     vim.api.nvim_create_autocmd("FileType", {
       group = group,
       callback = function(ev)
-        pcall(vim.treesitter.start, ev.buf)
+        pcall(function()
+          vim.treesitter.start(ev.buf)
+        end)
       end,
     })
 
     -- Also start on the current buffer if already loaded before this config ran
-    pcall(vim.treesitter.start)
+    pcall(function()
+      vim.treesitter.start()
+    end)
   end,
 }
